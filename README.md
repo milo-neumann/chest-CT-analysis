@@ -1,52 +1,65 @@
-# CSC 621 Biomedical Image Analysis Research Project
-## Objectives:
-- Measure & visualize the change in (measured) covid affected lung tissue between 2 scans of the same patient at different times
-- Compare 2 segmentation methods for accuracy of correctly segmenting affected tissue
+# CSC 621 - CT Lung and GGO Segmentation
 
-## Our pipeline:
-1. Registration (IN: 2 scans of the same patient OUT: 2 scans aligned)
-2. Validate registration
-3. Segmentation method 1 (combination of in-class techniques and algorithms
-4. Segmentation method 2 (different combination)
-5. Validate & compare (quantify) segmentations of same image against a ‘target’
-6. Compare (quantify) change in affected tissue between 2 scans of same patient (Re-use segmentation validation, but changing ‘target’ to first scan of patient)
+This is my part of our CSC 621 final project. The program reads a chest CT scan, creates lung and possible ground-glass opacity (GGO) masks, and calculates measurements from those masks.
 
+## Files
 
-# ITK Image Processing Demo
-This program is a mini demo that inverts the pixel intensities in a 2D .dicom image
+- `my_ct_analyzer.py` - Main file. Loads the CT, runs the other functions, and saves the masks.
+- `my_segmentation.py` - Creates lung and GGO masks using thresholds, connected components, and morphology.
+- `my_quantification.py` - Calculates voxel counts, volumes, GGO percentage, and includes a Dice overlap function.
 
-### Requirements
-- Visual Studio with C++ support
-- CMake
-- ITK (installed and built)
-- ImageJ (to view images)
+Keep these three Python files together in the `my_pipeline` folder.
 
-### Setup
+## Requirements
 
-1. Clone this repository:
-   ```powershell
-   git clone <https://github.com/milo-neumann/chest-CT-analysis.git>
-   ```
-2. Open CMake GUI.
-3. Set **Source** to the cloned repository folder.
-4. Set **Build** to a new `build` folder inside the repository.
-5. Click **Configure** and select your Visual Studio version (`x64`).
-6. Set `ITK_DIR` to your ITK build directory (e.g. `C:/ITK/build`).
-7. Click **Configure**, then **Generate**.
-8. Open the generated `.sln` or `.slnx` file in Visual Studio.
-9. Select **Release | x64** and build the solution.
+- Python 3
+- NumPy
+- SciPy
+- SimpleITK
 
-### Running the Demo
+Install the libraries using:
 
-1. Save a grayscale image as `test_image.tif` in the repository folder.
-2. Open PowerShell in the repository folder.
-3. Run:
-   ```powershell
-   .\build\Release\ITKtesting.exe ".\test_image.tif" ".\inverted.tif"
-   ```
-4. Open `inverted.tif` in ImageJ to view the result.
+```bash
+python -m pip install numpy scipy SimpleITK
+```
 
-### Notes
-- Use a 2D grayscale image (preferably 16-bit TIFF).
-- Rebuild in Visual Studio after changing the C++ code.
-- Keep the `build` folder out of GitHub using `.gitignore`.
+## How to run
+
+Open a terminal in the `my_pipeline` folder.
+
+**Option 1: DICOM CT folder**
+
+```bash
+python my_ct_analyzer.py "/path/to/dicom_series_folder" "results/patient1"
+```
+
+Use the folder containing the DICOM image slices, not just the parent patient folder.
+
+**Option 2: Registered CT in .mha format**
+
+```bash
+python my_ct_analyzer.py "/path/to/registered_ct.mha" "results/patient2"
+```
+
+The `.mha` file should contain a 3D CT image with HU intensity values, not just a registration transform or mask.
+
+The second path in each command is the output folder. Change it for each run to keep your results separate. If you leave it out, the program uses `results/test_run`.
+
+## Results
+
+For example, if you use `results/patient1`, the program saves:
+
+```text
+results/patient1/lungs_mask.nrrd
+results/patient1/ggo_mask.nrrd
+```
+
+The terminal also prints lung and GGO voxel counts, volumes in mL, and GGO percentage.
+
+The program will stop if either mask file already exists in the selected output folder, so it does not overwrite previous masks. Choose a new folder name for another run.
+
+You can open the CT scan and the `.nrrd` masks in 3D Slicer to inspect the results.
+
+## Note
+
+These are preliminary segmentation results for a class project. The GGO mask shows possible candidate regions and is not a medical diagnosis. We tested the program using chest CT data from the MIDRC-RICORD-1A dataset.
