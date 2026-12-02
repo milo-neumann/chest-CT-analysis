@@ -1,0 +1,5 @@
+# generated masks, CSVs and difference maps (contain patient-derived data)
+output/
+*.nrrd
+*.mha
+*.csv
