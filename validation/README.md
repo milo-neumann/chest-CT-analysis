@@ -13,6 +13,28 @@ Jay's `my_segmentation.py` / `my_quantification.py` / `my_ct_analyzer.py` are im
 | `parameter_sweep.py` | Run method 1 over a grid of GGO HU ranges and smoothing sigmas; score each against expert truth (`--ref`) or the default setting |
 | `test_validation_metrics.py` | 11 known-answer tests (synthetic cubes on an anisotropic 0.5 x 0.5 x 2 mm grid) |
 
+## What this means for each team member
+
+**Jay (Segmentation method 1)**
+- Your code is **not modified**; these scripts import `lungs_and_ggo_masks`, `lungs_and_ggo_quantification` and `ct_vol_loader`.
+- `parameter_sweep.py` replaces manual tuning: it runs your segmentation over 30 settings and records GGO % and Dice for each.
+- First finding on `rigid.mha`: **the GGO lower threshold drives the result.** Moving it 50 HU changes GGO % by 8–17 points (-800 HU → 75 %, -600 HU → 33 %). The upper threshold changes it by about 2 points, and smoothing adds about 7 points. The median lung HU in this scan is -711, right at your -700 cutoff.
+- Once we have the expert truth masks, `--ref` picks the most accurate setting.
+
+**Aaron (Segmentation method 2)**
+- Save your masks as `.nrrd` or `.mha` **on the same voxel grid as the input CT**, as binary masks (0 = background, 1 = object), one file for lungs and one for GGO.
+- Then `validate_segmentation.py your_ggo.nrrd <reference>` gives you Dice, precision, recall, HD95 and a difference map, the same numbers as method 1, so the two methods can be compared directly.
+
+**Milo (Registration and registration validation)**
+- `compare_scans.py` already runs on your `rigid.mha`, `demons.mha` and `demons 1.mha`. Lung masks agree at Dice 0.94–0.97, GGO masks at Dice 0.73–0.86, and GGO % ranges from 48.6 % to 53.1 % depending on the registration method.
+- To validate the registration and run step 6 (change over time), we need the **fixed/reference scan** you registered to, in the same `.mha` format. Please also say what the difference is between `demons` and `demons 1`.
+- Registration check: segment the fixed scan and each registered scan, then use `validate_segmentation.py` to compare their lung masks. Higher lung Dice and lower HD95 mean better alignment.
+
+**Everyone (Segmentation validation and report)**
+- All results append to one CSV, so they can go straight into tables for the slides and reports.
+- Difference maps (`1` agree / `2` missed / `3` extra) can be opened over the CT in 3D Slicer to make slide figures.
+- Use **Python 3.12**. SimpleITK may not install on 3.15.
+
 ## Setup
 
 Python **3.12** (SimpleITK may not install on 3.15):
