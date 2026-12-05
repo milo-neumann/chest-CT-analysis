@@ -1,16 +1,21 @@
 """
-Run segmentation method 1 (Jay's my_segmentation.py) on several CT volumes that
-share one voxel grid (e.g. Milo's rigid / demons registration outputs), then:
+Run segmentation method 1 (Jay's my_segmentation.py) on one or more CT volumes
+(e.g. Milo's rigid / demons registration outputs), then:
 
   1. per-scan summary : lung volume, GGO volume, GGO %          -> per_scan_summary.csv
   2. pairwise scores  : Dice / Hausdorff etc. between every pair -> pairwise_agreement.csv
-     for both the lung masks and the GGO masks, plus difference maps (.nrrd)
+     that shares one voxel grid, for both the lung and GGO masks,
+     plus difference maps (.nrrd)
+
+Scans are grouped by voxel grid (size / spacing / origin / direction). Only scans
+in the same group are compared voxel-by-voxel; pairs on different grids (e.g.
+outputs registered to different fixed scans / patients) are skipped and listed.
 
 Jay's code is imported, not modified. Masks are cached in <out>/<scan>/ and
 re-used on later runs (delete the folder to recompute).
 
 Usage:
-  python compare_scans.py <out_dir> <scan1.mha> <scan2.mha> [scan3.mha ...]
+  python compare_scans.py <out_dir> <scan1.mha> [scan2.mha ...]
 """
 
 import argparse
@@ -28,7 +33,22 @@ sys.path.insert(0, REPO_ROOT)
 from my_segmentation import lungs_and_ggo_masks            # noqa: E402
 from my_quantification import lungs_and_ggo_quantification  # noqa: E402
 
-from validation_metrics import compare_masks, difference_label_map  # noqa: E402
+from validation_metrics import check_same_geometry, compare_masks, difference_label_map  # noqa: E402
+
+
+def group_by_grid(images):
+    """Map each name to a grid id ("A", "B", ...): same id = same voxel grid."""
+    reps, groups = [], {}
+    for name, img in images.items():
+        for gid, rep in reps:
+            if not check_same_geometry(img, rep):
+                groups[name] = gid
+                break
+        else:
+            gid = chr(ord("A") + len(reps)) if len(reps) < 26 else f"G{len(reps)}"
+            reps.append((gid, img))
+            groups[name] = gid
+    return groups
 
 
 def scan_label(path):
@@ -70,8 +90,6 @@ def main(argv=None):
     p.add_argument("scans", nargs="+")
     args = p.parse_args(argv)
 
-    if len(args.scans) < 2:
-        sys.exit("Need at least two scans to compare.")
     os.makedirs(args.out_dir, exist_ok=True)
 
     masks, summary = {}, []
@@ -83,14 +101,22 @@ def main(argv=None):
         q = lungs_and_ggo_quantification(lungs, ggo)
         summary.append({
             "scan": name,
+            "grid": "",
             "lung_volume_ml": round(q["lungs_volume_in_ml"], 2),
             "ggo_volume_ml": round(q["ggo_volume_in_ml"], 2),
             "ggo_percent": round(q["ggo_percent"], 3),
-            "segmentation_seconds": round(secs, 1),
+            "segmentation_seconds": "" if secs != secs else round(secs, 1),  # blank if cached
         })
 
-    pairs = []
+    grid = group_by_grid({n: m[0] for n, m in masks.items()})
+    for r in summary:
+        r["grid"] = grid[r["scan"]]
+
+    pairs, skipped = [], []
     for a, b in itertools.combinations(masks, 2):
+        if grid[a] != grid[b]:
+            skipped.append((a, b))
+            continue
         for structure, idx in (("lungs", 0), ("ggo", 1)):
             m = compare_masks(masks[a][idx], masks[b][idx])
             pairs.append({
@@ -106,17 +132,29 @@ def main(argv=None):
             sitk.WriteImage(difference_label_map(masks[a][idx], masks[b][idx]), diff_path, True)
 
     write_csv(os.path.join(args.out_dir, "per_scan_summary.csv"), summary)
-    write_csv(os.path.join(args.out_dir, "pairwise_agreement.csv"), pairs)
+    pairs_csv = os.path.join(args.out_dir, "pairwise_agreement.csv")
+    if pairs:
+        write_csv(pairs_csv, pairs)
+    elif os.path.exists(pairs_csv):
+        os.remove(pairs_csv)  # don't leave a stale file from an earlier run
 
     print("\nPer-scan summary")
     for r in summary:
-        print(f"  {r['scan']:10s} lungs {r['lung_volume_ml']:9.2f} mL | "
+        print(f"  {r['scan']:10s} grid {r['grid']} | lungs {r['lung_volume_ml']:9.2f} mL | "
               f"GGO {r['ggo_volume_ml']:8.2f} mL | GGO {r['ggo_percent']:6.3f} %")
-    print("\nPairwise agreement (A vs B)")
-    for r in pairs:
-        print(f"  {r['structure']:5s} {r['scan_a']:>9s} vs {r['scan_b']:9s} "
-              f"Dice {r['dice']:.4f} | HD95 {r['hd95_mm']:7.2f} mm | "
-              f"mean surf {r['mean_surface_dist_mm']:6.2f} mm")
+    if pairs:
+        print("\nPairwise agreement (A vs B, same grid only)")
+        for r in pairs:
+            print(f"  {r['structure']:5s} {r['scan_a']:>9s} vs {r['scan_b']:9s} "
+                  f"Dice {r['dice']:.4f} | HD95 {r['hd95_mm']:7.2f} mm | "
+                  f"mean surf {r['mean_surface_dist_mm']:6.2f} mm")
+    else:
+        print("\nNo two scans share a voxel grid, so no pairwise comparison was made.")
+    if skipped:
+        print(f"\nSkipped {len(skipped)} pair(s) on different voxel grids "
+              f"(registered to different fixed scans?):")
+        for a, b in skipped:
+            print(f"  {a} (grid {grid[a]}) vs {b} (grid {grid[b]})")
     print(f"\nCSV files and difference maps written to {args.out_dir}")
 
 

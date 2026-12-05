@@ -92,8 +92,11 @@ def main(argv=None):
     test_img = sitk.ReadImage(args.test_mask)
     ref_img = sitk.ReadImage(args.reference_mask)
 
-    metrics = compare_masks(test_img, ref_img, resample=args.resample,
-                            surface=not args.no_surface)
+    try:
+        metrics = compare_masks(test_img, ref_img, resample=args.resample,
+                                surface=not args.no_surface)
+    except ValueError as e:
+        sys.exit(f"Error: {e}")
 
     name = args.name or os.path.basename(args.test_mask)
     print(format_report(name, metrics))

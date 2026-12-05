@@ -9,7 +9,7 @@ Jay's `my_segmentation.py` / `my_quantification.py` / `my_ct_analyzer.py` are im
 |---|---|
 | `validation_metrics.py` | Core library: Dice, Jaccard, precision, recall, F1, volume difference, Hausdorff, HD95, mean surface distance, voxel-grid checks, difference label map |
 | `validate_segmentation.py` | CLI: score one mask against a reference mask, append a row to a CSV, optionally save a difference map |
-| `compare_scans.py` | Run method 1 on several scans on the same grid (e.g. Milo's rigid / demons outputs) and compare every pair |
+| `compare_scans.py` | Run method 1 on one or more scans (e.g. Milo's rigid / demons outputs), summarize each, and compare every pair that shares a voxel grid (pairs on different grids are skipped and listed) |
 | `parameter_sweep.py` | Run method 1 over a grid of GGO HU ranges and smoothing sigmas; score each against expert truth (`--ref`) or the default setting |
 | `test_validation_metrics.py` | 11 known-answer tests (synthetic cubes on an anisotropic 0.5 x 0.5 x 2 mm grid) |
 

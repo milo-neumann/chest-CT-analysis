@@ -116,5 +116,20 @@ class TestDifferenceMap(unittest.TestCase):
         self.assertEqual(int((lab == 3).sum()), 500)   # extra
 
 
+class TestGridGrouping(unittest.TestCase):
+    """compare_scans.group_by_grid: only same-grid scans may be compared."""
+
+    def test_groups(self):
+        from compare_scans import group_by_grid
+        g = group_by_grid({
+            "a": cube_image(),
+            "b": cube_image(x0=5),                       # same grid, different content
+            "c": cube_image(origin=(10.0, 0.0, 0.0)),    # shifted origin
+            "d": cube_image(spacing=(0.7, 0.7, 3.0)),    # different spacing
+            "e": cube_image(origin=(10.0, 0.0, 0.0)),    # same grid as c
+        })
+        self.assertEqual(g, {"a": "A", "b": "A", "c": "B", "d": "C", "e": "B"})
+
+
 if __name__ == "__main__":
     unittest.main()
