@@ -34,3 +34,6 @@ venv/
 *.raw
 *.nii
 *.nii.gz
+
+# Sample work & previous versions
+/milo-sample/
