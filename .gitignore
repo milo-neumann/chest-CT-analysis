@@ -19,3 +19,21 @@ __pycache__/
 *.pyc
 .venv/
 venv/
+
+# Compiled binaries
+*.exe
+*.obj
+*.dll
+*.lib
+*.pdb
+
+# Medical imaging data
+*.dcm
+*.mha
+*.mhd
+*.raw
+*.nii
+*.nii.gz
+
+# Sample work & previous versions
+/milo-sample/
