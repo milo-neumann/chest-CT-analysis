@@ -2,7 +2,7 @@
 
 This is my part of our CSC 621 final project. The program reads a chest CT scan, creates lung and possible ground-glass opacity (GGO) masks, and calculates measurements from those masks.
 
-# Registration Data
+# Registered MHA files
 https://sfsu.box.com/s/6svxhwdl6t68lli0zz1i333v8kq0pbnk 
 
 ## Files
