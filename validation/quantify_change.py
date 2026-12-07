@@ -164,7 +164,8 @@ def main(argv=None):
         sys.exit(f"Error: {e}")
 
     name = args.name or f"{scan_label(args.scan1)}_to_{scan_label(args.scan2)}"
-    map_path = os.path.join(args.out_dir, f"change_map_{name}.nrrd")
+    safe = "".join(c if c.isalnum() or c in "-_.+" else "_" for c in name)  # valid on every OS
+    map_path = os.path.join(args.out_dir, f"change_map_{safe}.nrrd")
     sitk.WriteImage(label_img, map_path, True)
     row = {"name": name, "scan1": args.scan1, "scan2": args.scan2}
     row.update({k: round(v, 4) for k, v in m.items()})
