@@ -148,6 +148,8 @@ def main(argv=None):
             print(f"  {r['structure']:5s} {r['scan_a']:>9s} vs {r['scan_b']:9s} "
                   f"Dice {r['dice']:.4f} | HD95 {r['hd95_mm']:7.2f} mm | "
                   f"mean surf {r['mean_surface_dist_mm']:6.2f} mm")
+    elif len(masks) == 1:
+        print("\nOnly one scan given, so there is nothing to compare it with.")
     else:
         print("\nNo two scans share a voxel grid, so no pairwise comparison was made.")
     if skipped:
