@@ -11,7 +11,9 @@ Jay's `my_segmentation.py` / `my_quantification.py` / `my_ct_analyzer.py` are im
 | `validate_segmentation.py` | CLI: score one mask against a reference mask, append a row to a CSV, optionally save a difference map |
 | `compare_scans.py` | Run method 1 on one or more scans (e.g. Milo's rigid / demons outputs), summarize each, and compare every pair that shares a voxel grid (pairs on different grids are skipped and listed) |
 | `parameter_sweep.py` | Run method 1 over a grid of GGO HU ranges and smoothing sigmas; score each against expert truth (`--ref`) or the default setting |
-| `test_validation_metrics.py` | 11 known-answer tests (synthetic cubes on an anisotropic 0.5 x 0.5 x 2 mm grid) |
+| `quantify_change.py` | Change between two scans of one patient: segments scan 1 and the registered scan 2, reports lung / GGO volume at both time points, the change (mL and percentage points of lung), and new / resolved / persistent GGO; writes a change label map |
+| `test_validation_metrics.py` | 12 known-answer tests (synthetic cubes on an anisotropic 0.5 x 0.5 x 2 mm grid) |
+| `test_quantify_change.py` | 7 known-answer tests for the change measurements |
 
 ## What this means for each team member
 
@@ -50,7 +52,7 @@ Run all commands from this `validation/` folder.
 
 ```powershell
 # tests
-..\.venv\Scripts\python.exe -m unittest test_validation_metrics -v
+..\.venv\Scripts\python.exe -m unittest test_validation_metrics test_quantify_change -v
 
 # score one mask against a reference (expert truth, other method, or earlier scan)
 ..\.venv\Scripts\python.exe validate_segmentation.py test_mask.nrrd reference_mask.nrrd `
@@ -61,7 +63,14 @@ Run all commands from this `validation/` folder.
 
 # parameter sweep (add --ref ggo_truth.nrrd once expert masks exist)
 ..\.venv\Scripts\python.exe parameter_sweep.py rigid.mha output\sweep_rigid.csv
+
+# change between two scans (scan 2 registered onto scan 1; --valid is optional)
+..\.venv\Scripts\python.exe quantify_change.py output\change scan1_folder_or.mha demons.mha --valid demons_valid.mha
 ```
+
+Change maps: `1` = GGO in both scans (persistent), `2` = only in scan 2 (new), `3` = only in scan 1 (resolved).
+New / resolved / persistent are only counted where both lung masks (and the validity mask, if given) overlap,
+so tissue shifted in or out of the lungs by imperfect registration is not counted as disease change.
 
 Difference maps: `1` = both agree, `2` = in reference only (missed), `3` = in test only (extra).
 Open them as a label map over the CT in 3D Slicer or ITK-SNAP.
@@ -81,4 +90,6 @@ Generated outputs (`output/`, `*.nrrd`, `*.csv`, `*.mha`) are git-ignored becaus
 
 - Convert the RICORD-1A expert JSON annotations into 3D truth masks (waiting on the annotation file).
 - Score method 2 (Aaron) and compare it with method 1 once its masks exist.
-- Change analysis (step 6): earlier scan as the reference, once Milo shares the fixed/reference scan.
+- Run `quantify_change.py` on real scan pairs once Milo shares each patient's fixed (earlier) scan.
+  Noise level so far: three registrations of the same scan already differ by -73 to +163 mL of GGO
+  (-1.6 to +4.5 percentage points), so smaller changes can't be trusted yet.
